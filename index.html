@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>手機 AR 雷射槍戰 — 驗證版</title>
+<meta name="theme-color" content="#0b1626">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <video id="cam" playsinline muted></video>
+  <img id="scene" src="test-scene.webp" alt="" draggable="false">
+  <div id="targetBox"><div id="targetTag">目標 <span id="targetHp">100</span></div></div>
+  <div id="crosshair"><span class="ch t"></span><span class="ch b"></span><span class="ch l"></span><span class="ch r"></span><span class="ch dot"></span></div>
+  <div id="hitmarker">✕</div>
+  <div id="damageFlash"></div>
+
+  <div id="hudTop">
+    <div class="hudBox" id="hpBox">♥ <span id="myHp">100</span>
+      <div class="bar"><div id="hpBar"></div></div>
+    </div>
+    <div class="hudBox" id="modeBox">驗證版</div>
+    <div class="hudBox" id="ammoBox"><span id="ammo">12</span><span class="dim"> / ∞</span></div>
+  </div>
+
+  <div id="pistol" aria-hidden="true">
+    <svg viewBox="0 0 220 150" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 34 L168 34 L182 44 L182 62 L118 62 L112 78 L128 78 L122 140 L84 140 L76 78 L52 78 L46 58 L18 52 Z" fill="#2b3242" stroke="#8fd8ff" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M18 34 L168 34 L176 40 L30 40 Z" fill="#46536b"/>
+      <rect x="150" y="24" width="8" height="12" fill="#8fd8ff"/>
+      <rect x="88" y="86" width="26" height="44" rx="4" fill="#1c2230"/>
+      <circle cx="168" cy="52" r="5" fill="#ffb84d"/>
+      <path d="M76 78 Q92 96 112 78" fill="none" stroke="#8fd8ff" stroke-width="3"/>
+    </svg>
+  </div>
+
+  <button type="button" id="fireBtn">射擊</button>
+  <button type="button" id="reloadBtn">換彈</button>
+  <button type="button" id="registerBtn">登記衣服顏色</button>
+  <div id="colorChip" title="已登記的顏色"></div>
+  <div id="result"></div>
+  <div id="stats"></div>
+</div>
+
+<div id="startScreen">
+  <div class="startInner">
+    <h1>手機 AR 雷射槍戰</h1>
+    <p class="sub">驗證版：測試「相機認人＋衣服顏色」判定準不準</p>
+    <div class="card">
+      <p><b>怎麼測（不用第二個人）</b></p>
+      <ol>
+        <li>先選「內建測試圖」，拖動畫面，把正中央的準星對準紅衣人的衣服</li>
+        <li>按「登記衣服顏色」</li>
+        <li>準星留在他身上按「射擊」，應該判定命中、扣 20 血</li>
+        <li>把準星移到沙發或牆壁再射，應該判定未命中</li>
+      </ol>
+      <p class="note">相機測試：瞄準電視、照片或鏡子裡的人也可以。所有判定都在你的手機上完成，不錄影、不上傳。</p>
+    </div>
+    <div class="btnRow">
+      <button type="button" id="startImage" class="primary">內建測試圖</button>
+      <button type="button" id="startCam">相機測試</button>
+      <button type="button" id="fullscreenBtn">全螢幕</button>
+    </div>
+    <p class="note">小提示：在 Chrome 選單選「加入主畫面」，之後點圖示開啟就是全螢幕，像 App 一樣。</p>
+    <p id="loadStatus">第一次開啟會下載辨識模型，請連 WiFi 等一下。</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
