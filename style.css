@@ -28,7 +28,8 @@ html,body { width:100%; height:100%; overflow:hidden; background:#0b0f16; font-f
 #hpBox .bar { width:110px; height:7px; background:rgba(255,255,255,.18); border-radius:4px; margin-top:4px; overflow:hidden; }
 #hpBar { height:100%; width:100%; background:#35e065; border-radius:4px; }
 #modeBox { font-size:14px; color:#8fd8ff; text-align:center; }
-#pistol { position:absolute; right:calc(env(safe-area-inset-right,0px) + 196px); bottom:-10px; width:min(24vw,190px); pointer-events:none; filter:drop-shadow(0 6px 14px rgba(0,0,0,.55)); transform-origin:80% 90%; z-index:8; opacity:.94; }
+#pistol { position:absolute; right:calc(env(safe-area-inset-right,0px) + 188px); bottom:-16px; width:min(26vw,42vh,250px); pointer-events:none; filter:drop-shadow(0 6px 14px rgba(0,0,0,.55)); transform-origin:80% 90%; z-index:8; }
+#pistol img { width:100%; display:block; }
 #pistol.recoil { animation:recoil .16s ease-out; }
 @keyframes recoil { 0%{transform:translateY(0) rotate(0);} 35%{transform:translateY(7px) rotate(-3.5deg);} 100%{transform:translateY(0) rotate(0);} }
 button { font-family:inherit; border:1px solid rgba(143,216,255,.6); background:rgba(10,24,40,.82); color:#eaf6ff; border-radius:999px; font-weight:800; cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
@@ -64,19 +65,23 @@ button:disabled { opacity:.48; cursor:not-allowed; }
   #result { top:calc(env(safe-area-inset-top,0px) + 50px); font-size:15px; padding:6px 14px; }
   #fireBtn { width:78px; height:78px; font-size:19px; right:calc(env(safe-area-inset-right,0px) + 16px); bottom:calc(env(safe-area-inset-bottom,0px) + 14px); }
   #reloadBtn { width:56px; height:56px; font-size:14px; right:calc(env(safe-area-inset-right,0px) + 104px); bottom:calc(env(safe-area-inset-bottom,0px) + 20px); }
-  #pistol { right:calc(env(safe-area-inset-right,0px) + 170px); width:min(21vw,155px); }
+  #pistol { right:calc(env(safe-area-inset-right,0px) + 166px); bottom:-14px; width:min(24vw,42vh,195px); }
   #registerBtn { padding:10px 15px; font-size:14px; bottom:calc(env(safe-area-inset-bottom,0px) + 12px); }
   #colorChip { bottom:calc(env(safe-area-inset-bottom,0px) + 58px); width:28px; height:28px; }
   #startScreen { padding:12px 16px; }
   #startScreen h1 { font-size:22px; }
   #startScreen .sub { margin:4px 0 8px; font-size:13.5px; }
   #startScreen .card { padding:10px 14px; font-size:13px; line-height:1.48; }
-  .btnRow { margin:10px 0 6px; }
-  .btnRow button { padding:11px 22px; font-size:16px; }
+  .btnRow { margin:10px 0 6px; gap:8px; }
+  .btnRow button { padding:10px 16px; font-size:15px; min-width:120px; }
+  #countdown { font-size:64px; }
+  #gameOver h2 { font-size:32px; }
+  #gameOver p { font-size:15px; }
+  #gameOver button { padding:11px 22px; font-size:16px; }
 }
 
 @media (orientation:portrait) {
-  #pistol { right:calc(env(safe-area-inset-right,0px) + 12px); bottom:calc(env(safe-area-inset-bottom,0px) + 116px); width:min(40vw,180px); }
+  #pistol { right:calc(env(safe-area-inset-right,0px) + 8px); bottom:calc(env(safe-area-inset-bottom,0px) + 112px); width:min(44vw,210px); }
   #fireBtn { width:84px; height:84px; right:calc(env(safe-area-inset-right,0px) + 18px); bottom:calc(env(safe-area-inset-bottom,0px) + 20px); }
   #reloadBtn { width:58px; height:58px; right:calc(env(safe-area-inset-right,0px) + 114px); bottom:calc(env(safe-area-inset-bottom,0px) + 28px); }
   #registerBtn { bottom:calc(env(safe-area-inset-bottom,0px) + 22px); }
@@ -86,24 +91,22 @@ button:disabled { opacity:.48; cursor:not-allowed; }
 /* ===== v4: M1911 viewmodel + solo mode ===== */
 #roomBg { position:absolute; display:none; z-index:1; pointer-events:none; object-fit:cover; }
 #enemy { position:absolute; display:none; z-index:3; pointer-events:none; filter:drop-shadow(0 10px 14px rgba(0,0,0,.5)); will-change:left,top,height; }
+#enemy.ducking { filter:drop-shadow(0 10px 14px rgba(0,0,0,.5)) brightness(.86); }
 #enemy.hit { animation:enemyHit .28s ease-out; }
 @keyframes enemyHit { 0%{filter:brightness(2.2) sepia(1) hue-rotate(-45deg);} 100%{filter:drop-shadow(0 10px 14px rgba(0,0,0,.5));} }
-#pistol { right:calc(env(safe-area-inset-right,0px) + 150px); bottom:-14px; width:min(34vw,300px); opacity:1; }
-#pistol img { width:100%; display:block; }
-#muzzleFlash { position:absolute; left:-4%; top:16%; width:34%; aspect-ratio:1; border-radius:50%; pointer-events:none; opacity:0;
+#muzzleFlash { position:absolute; left:2%; top:7%; width:34%; aspect-ratio:1; border-radius:50%; pointer-events:none; opacity:0; transform:translate(-50%,-50%);
   background:radial-gradient(circle,#fff8d6 0%,#ffd60a 28%,#ff7b00 55%,transparent 72%); }
 #muzzleFlash.show { animation:muzzle .12s ease-out; }
-@keyframes muzzle { 0%{opacity:1; transform:scale(.7);} 100%{opacity:0; transform:scale(1.5);} }
-#enemyFlash { position:fixed; width:54px; height:54px; margin:-27px 0 0 -27px; border-radius:50%; pointer-events:none; opacity:0; z-index:6;
+@keyframes muzzle { 0%{opacity:1; transform:translate(-50%,-50%) scale(.7);} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.5);} }
+#enemyFlash { position:fixed; width:54px; height:54px; border-radius:50%; pointer-events:none; opacity:0; z-index:6; transform:translate(-50%,-50%);
   background:radial-gradient(circle,#fff8d6 0%,#ffd60a 30%,#ff7b00 58%,transparent 72%); }
 #enemyFlash.show { animation:muzzle .16s ease-out; }
 #countdown { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:96px; font-weight:900; color:#fff; text-shadow:0 4px 24px rgba(0,0,0,.8); z-index:30; pointer-events:none; }
-#gameOver { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(5,10,18,.72); z-index:40; text-align:center; padding:20px; }
+#gameOver { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(5,10,18,.78); z-index:40; text-align:center; padding:20px; }
 #gameOver h2 { font-size:44px; }
 #gameOver p { font-size:17px; color:#cfeaff; }
+#gameOver .goBtns { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
 #gameOver button { padding:14px 30px; font-size:18px; }
 #restartBtn { background:#0e6fb8; }
 #fireBtn.pulse { animation:firePulse .7s ease-in-out infinite alternate; }
 @keyframes firePulse { from{box-shadow:0 0 0 0 rgba(255,80,80,.0);} to{box-shadow:0 0 0 16px rgba(255,80,80,.45);} }
-@media (max-height:460px) { #pistol { width:min(30vw,230px); right:calc(env(safe-area-inset-right,0px) + 138px); } #countdown{font-size:64px;} }
-@media (orientation:portrait) { #pistol { width:min(52vw,260px); right:calc(env(safe-area-inset-right,0px) + 6px); bottom:calc(env(safe-area-inset-bottom,0px) + 104px); } }

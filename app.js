@@ -293,6 +293,13 @@ function personAtAim(persons, a) {
 }
 
 function updateStats() {
+  if (mode === 'solo' && typeof soloState !== 'undefined') {
+    const acc = shots ? '・命中率 ' + Math.round((hits / shots) * 100) + '%' : '';
+    statsEl.innerHTML =
+      '敵人血量 ' + soloState.enemyHp + ' / 100<br>' +
+      '射擊 ' + shots + ' 發・命中 ' + hits + ' 發' + acc;
+    return;
+  }
   const mins = startedAt ? ((Date.now() - startedAt) / 60000).toFixed(1) : '0.0';
   const avgMs = detectCount ? Math.round(detectMsTotal / detectCount) : 0;
   let batt = '電量：此瀏覽器不提供';
@@ -306,14 +313,15 @@ function updateStats() {
 
 function scheduleLockCheck() {
   clearTimeout(lockTimer);
-  if (!mode) return;
+  lockTimer = null;
+  if (mode !== 'image' && mode !== 'cam') return;
   lockTimer = setTimeout(lockCheck, LOCK_INTERVAL_MS);
 }
 
 // Low-frequency lock-on check (~2x/sec) to save battery
 async function lockCheck() {
   lockTimer = null;
-  if (!mode) return;
+  if (mode !== 'image' && mode !== 'cam') return;
   if (document.hidden || !model || detectPromise || shootPending || shooting || !isSourceReady()) {
     scheduleLockCheck();
     return;
@@ -346,7 +354,25 @@ async function lockCheck() {
 }
 
 // ---------- actions ----------
+function resetWeaponState() {
+  clearTimeout(reloadTimer); reloadTimer = null;
+  clearTimeout(reloadBeepTimer); reloadBeepTimer = null;
+  clearTimeout(respawnTimer); respawnTimer = null;
+  clearTimeout(registerColor._pulseTimer); registerColor._pulseTimer = null;
+  reloading = false;
+  shooting = false;
+  shootPending = false;
+  respawning = false;
+  ammo = MAX_AMMO;
+  $('ammo').textContent = ammo;
+  fireBtn.disabled = false;
+  reloadBtn.disabled = false;
+  reloadBtn.textContent = '換彈';
+  fireBtn.classList.remove('pulse');
+}
+
 async function shoot() {
+  fireBtn.classList.remove('pulse');
   if (mode === 'solo') { soloShoot(); return; }
   if (!model || !mode || shooting) return;
   if (reloading) { showResult('換彈中，請稍候…', 900); return; }
@@ -441,7 +467,7 @@ function registerHit(msg) {
 
 function reload() {
   if (!mode || reloading || ammo >= MAX_AMMO) return;
-  if (mode === 'solo' && !soloState.playing) return;
+  if (mode === 'solo' && (typeof soloState === 'undefined' || !soloState.playing)) return;
   reloading = true;
   reloadBtn.disabled = true;
   fireBtn.disabled = true;
@@ -477,9 +503,11 @@ function registerColor() {
   const chip = $('colorChip');
   chip.style.display = 'block';
   chip.style.background = 'rgb(' + Math.round(c.r) + ',' + Math.round(c.g) + ',' + Math.round(c.b) + ')';
-  showResult('校正完成！直接按右下角「射擊」開始');
+  registerBtn.textContent = '重新登記顏色';
+  showResult('校正完成！直接按右下角「射擊」開始', 3200);
   fireBtn.classList.add('pulse');
-  setTimeout(() => fireBtn.classList.remove('pulse'), 4000);
+  clearTimeout(registerColor._pulseTimer);
+  registerColor._pulseTimer = setTimeout(() => fireBtn.classList.remove('pulse'), 4000);
   beep(990, 0.1, 'sine', 0.1);
 }
 
@@ -683,11 +711,14 @@ async function loadModel() {
 }
 
 function setStartButtonsDisabled(disabled) {
+  const sSolo = $('startSolo');
+  if (sSolo) sSolo.disabled = disabled;
   $('startImage').disabled = disabled;
   $('startCam').disabled = disabled;
 }
 
 async function begin(selectedMode) {
+  ensureAudio();
   setStartButtonsDisabled(true);
   if (!(await loadModel())) {
     setStartButtonsDisabled(false);
@@ -742,6 +773,20 @@ async function begin(selectedMode) {
 
   mode = selectedMode;
   $('startScreen').style.display = 'none';
+  const rBg = $('roomBg'), en = $('enemy'), go = $('gameOver'), cd = $('countdown');
+  if (rBg) rBg.style.display = 'none';
+  if (en) en.style.display = 'none';
+  if (go) go.style.display = 'none';
+  if (cd) cd.style.display = 'none';
+  registerBtn.style.display = '';
+  resetWeaponState();
+  shots = 0; hits = 0; detectMsTotal = 0; detectCount = 0;
+  targetHp = 100; lastTargetBbox = null;
+  renderTargetBox(null);
+  crosshair.classList.remove('locked');
+  $('myHp').textContent = 100;
+  $('hpBar').style.width = '100%';
+  $('hpBar').style.background = '#35e065';
   statsEl.style.display = 'block';
   startedAt = Date.now();
   if (navigator.getBattery) {
@@ -754,17 +799,30 @@ async function begin(selectedMode) {
   updateStats();
   scheduleLockCheck();
   if (mode === 'image' && !registeredColor) {
-    registeredColor = { r: 185, g: 32, b: 38 };
+    registeredColor = { r: 115, g: 16, b: 14 };
     const chip = $('colorChip');
     chip.style.display = 'block';
-    chip.style.background = 'rgb(185,32,38)';
+    chip.style.background = 'rgb(115,16,14)';
     registerBtn.textContent = '重新登記顏色';
+  } else if (registeredColor) {
+    const chip = $('colorChip');
+    chip.style.display = 'block';
+    chip.style.background = 'rgb(' + Math.round(registeredColor.r) + ',' + Math.round(registeredColor.g) + ',' + Math.round(registeredColor.b) + ')';
+    registerBtn.textContent = '重新登記顏色';
+  } else {
+    $('colorChip').style.display = 'none';
+    registerBtn.textContent = '登記衣服顏色';
+  }
+  if (mode === 'image') {
+    fireBtn.classList.add('pulse');
+    clearTimeout(registerColor._pulseTimer);
+    registerColor._pulseTimer = setTimeout(() => fireBtn.classList.remove('pulse'), 3500);
   }
   showResult(mode === 'image' ? '已預設登記紅色：準星對準紅衣人，直接按右下「射擊」' : '把準星對準一個人，按右下「射擊」', 3200);
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (!mode) return;
+  if (mode !== 'image' && mode !== 'cam') return;
   if (document.hidden) {
     clearTimeout(lockTimer);
     lockTimer = null;
@@ -795,7 +853,11 @@ if (fullscreenBtn) {
   });
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !mode) location.reload();
+  });
 }
 
 function showMuzzleFlash() {
