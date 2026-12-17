@@ -82,3 +82,28 @@ button:disabled { opacity:.48; cursor:not-allowed; }
   #registerBtn { bottom:calc(env(safe-area-inset-bottom,0px) + 22px); }
   #colorChip { bottom:calc(env(safe-area-inset-bottom,0px) + 74px); }
 }
+
+/* ===== v4: M1911 viewmodel + solo mode ===== */
+#roomBg { position:absolute; display:none; z-index:1; pointer-events:none; object-fit:cover; }
+#enemy { position:absolute; display:none; z-index:3; pointer-events:none; filter:drop-shadow(0 10px 14px rgba(0,0,0,.5)); will-change:left,top,height; }
+#enemy.hit { animation:enemyHit .28s ease-out; }
+@keyframes enemyHit { 0%{filter:brightness(2.2) sepia(1) hue-rotate(-45deg);} 100%{filter:drop-shadow(0 10px 14px rgba(0,0,0,.5));} }
+#pistol { right:calc(env(safe-area-inset-right,0px) + 150px); bottom:-14px; width:min(34vw,300px); opacity:1; }
+#pistol img { width:100%; display:block; }
+#muzzleFlash { position:absolute; left:-4%; top:16%; width:34%; aspect-ratio:1; border-radius:50%; pointer-events:none; opacity:0;
+  background:radial-gradient(circle,#fff8d6 0%,#ffd60a 28%,#ff7b00 55%,transparent 72%); }
+#muzzleFlash.show { animation:muzzle .12s ease-out; }
+@keyframes muzzle { 0%{opacity:1; transform:scale(.7);} 100%{opacity:0; transform:scale(1.5);} }
+#enemyFlash { position:fixed; width:54px; height:54px; margin:-27px 0 0 -27px; border-radius:50%; pointer-events:none; opacity:0; z-index:6;
+  background:radial-gradient(circle,#fff8d6 0%,#ffd60a 30%,#ff7b00 58%,transparent 72%); }
+#enemyFlash.show { animation:muzzle .16s ease-out; }
+#countdown { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:96px; font-weight:900; color:#fff; text-shadow:0 4px 24px rgba(0,0,0,.8); z-index:30; pointer-events:none; }
+#gameOver { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(5,10,18,.72); z-index:40; text-align:center; padding:20px; }
+#gameOver h2 { font-size:44px; }
+#gameOver p { font-size:17px; color:#cfeaff; }
+#gameOver button { padding:14px 30px; font-size:18px; }
+#restartBtn { background:#0e6fb8; }
+#fireBtn.pulse { animation:firePulse .7s ease-in-out infinite alternate; }
+@keyframes firePulse { from{box-shadow:0 0 0 0 rgba(255,80,80,.0);} to{box-shadow:0 0 0 16px rgba(255,80,80,.45);} }
+@media (max-height:460px) { #pistol { width:min(30vw,230px); right:calc(env(safe-area-inset-right,0px) + 138px); } #countdown{font-size:64px;} }
+@media (orientation:portrait) { #pistol { width:min(52vw,260px); right:calc(env(safe-area-inset-right,0px) + 6px); bottom:calc(env(safe-area-inset-bottom,0px) + 104px); } }

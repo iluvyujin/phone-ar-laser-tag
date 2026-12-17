@@ -1,6 +1,6 @@
 'use strict';
-const CACHE = 'ar-laser-tag-v1';
-const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'test-scene.webp', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'ar-laser-tag-v4';
+const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'test-scene.webp', 'manifest.json', 'icon-192.png', 'icon-512.png','solo.js','room.webp','enemy.webp','pistol-1911.webp'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

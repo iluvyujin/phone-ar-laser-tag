@@ -5,12 +5,12 @@ const crosshair = $('crosshair'), targetBox = $('targetBox'), targetTag = $('tar
 const resultEl = $('result'), statsEl = $('stats');
 const fireBtn = $('fireBtn'), reloadBtn = $('reloadBtn'), registerBtn = $('registerBtn');
 
-const MAX_AMMO = 12;
+const MAX_AMMO = 7;
 const RELOAD_MS = 1500;
 const RESPAWN_MS = 5000;
 const LOCK_INTERVAL_MS = 500;
-const PERSON_SCORE_MIN = 0.45;
-const COLOR_THRESHOLD = 0.25;
+const PERSON_SCORE_MIN = 0.35;
+const COLOR_THRESHOLD = 0.32;
 
 const TFJS_URLS = [
   'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js',
@@ -63,17 +63,40 @@ function beep(freq, dur, type, gain) {
     o.start(); o.stop(ctx.currentTime + dur);
   } catch (e) { /* silent */ }
 }
-function shotSound() {
+function shotSound(gainScale, cutoff) {
+  // Layered synthesis approximating a Colt M1911A1 .45 ACP report:
+  // sharp crack + deep boom + slide click + short room echo.
   try {
     const ctx = ensureAudio();
-    const len = Math.max(1, Math.floor(ctx.sampleRate * 0.12));
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = ctx.createBufferSource(); src.buffer = buf;
-    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
-    const g = ctx.createGain(); g.gain.value = 0.5;
-    src.connect(f).connect(g).connect(ctx.destination); src.start();
+    const t = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.value = gainScale || 1;
+    master.connect(ctx.destination);
+    function noiseBurst(start, dur, filterType, freq, gain) {
+      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.6);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(gain, start);
+      g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      src.connect(f).connect(g).connect(master);
+      src.start(start);
+    }
+    noiseBurst(t, 0.09, 'highpass', 1400, 0.9);            // crack
+    noiseBurst(t, 0.42, 'lowpass', cutoff || 750, 1.0);    // .45 boom
+    noiseBurst(t + 0.055, 0.05, 'bandpass', 2600, 0.35);   // slide cycling
+    noiseBurst(t + 0.16, 0.3, 'lowpass', 500, 0.22);       // room echo
+    const osc = ctx.createOscillator(), og = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(110, t);
+    osc.frequency.exponentialRampToValueAtTime(42, t + 0.28);
+    og.gain.setValueAtTime(0.65, t);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    osc.connect(og).connect(master);
+    osc.start(t); osc.stop(t + 0.35);
   } catch (e) { /* silent */ }
 }
 
@@ -324,6 +347,7 @@ async function lockCheck() {
 
 // ---------- actions ----------
 async function shoot() {
+  if (mode === 'solo') { soloShoot(); return; }
   if (!model || !mode || shooting) return;
   if (reloading) { showResult('換彈中，請稍候…', 900); return; }
   if (ammo <= 0) { showResult('沒子彈了，按換彈'); beep(220, 0.12); return; }
@@ -335,6 +359,7 @@ async function shoot() {
 
   ammo--; $('ammo').textContent = ammo; shots++;
   shotSound();
+  showMuzzleFlash();
   const pistol = $('pistol');
   pistol.classList.remove('recoil'); void pistol.offsetWidth; pistol.classList.add('recoil');
   if (navigator.vibrate) navigator.vibrate(35);
@@ -416,6 +441,7 @@ function registerHit(msg) {
 
 function reload() {
   if (!mode || reloading || ammo >= MAX_AMMO) return;
+  if (mode === 'solo' && !soloState.playing) return;
   reloading = true;
   reloadBtn.disabled = true;
   fireBtn.disabled = true;
@@ -451,7 +477,9 @@ function registerColor() {
   const chip = $('colorChip');
   chip.style.display = 'block';
   chip.style.background = 'rgb(' + Math.round(c.r) + ',' + Math.round(c.g) + ',' + Math.round(c.b) + ')';
-  showResult('已登記這個顏色，現在瞄準它開槍試試');
+  showResult('校正完成！直接按右下角「射擊」開始');
+  fireBtn.classList.add('pulse');
+  setTimeout(() => fireBtn.classList.remove('pulse'), 4000);
   beep(990, 0.1, 'sine', 0.1);
 }
 
@@ -725,7 +753,14 @@ async function begin(selectedMode) {
   }
   updateStats();
   scheduleLockCheck();
-  showResult(mode === 'image' ? '拖動畫面，把準星對準紅衣人' : '把準星對準一個人', 2600);
+  if (mode === 'image' && !registeredColor) {
+    registeredColor = { r: 185, g: 32, b: 38 };
+    const chip = $('colorChip');
+    chip.style.display = 'block';
+    chip.style.background = 'rgb(185,32,38)';
+    registerBtn.textContent = '重新登記顏色';
+  }
+  showResult(mode === 'image' ? '已預設登記紅色：準星對準紅衣人，直接按右下「射擊」' : '把準星對準一個人，按右下「射擊」', 3200);
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -761,4 +796,10 @@ if (fullscreenBtn) {
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+function showMuzzleFlash() {
+  const f = document.getElementById('muzzleFlash');
+  if (!f) return;
+  f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
 }
